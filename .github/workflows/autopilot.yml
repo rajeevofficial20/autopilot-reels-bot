@@ -1,0 +1,82 @@
+name: Daily Autopilot Reels & Shorts
+
+on:
+  schedule:
+    # Runs daily at 12:30 UTC = 6:00 PM IST
+    - cron: "30 12 * * *"
+  workflow_dispatch:
+    inputs:
+      custom_topic:
+        description: "Optional custom topic (leave blank for auto Reddit topic)"
+        required: false
+        default: ""
+      skip_upload:
+        description: "Test mode (skip YouTube/Instagram upload)"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  generate-and-upload:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg & fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Autopilot Pipeline
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: "gemini-2.5-flash"
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          TTS_VOICE: "hi-IN-MadhurNeural"
+          TTS_RATE: "+8%"
+          BGM_VOLUME: "0.12"
+          ENABLE_YOUTUBE_UPLOAD: ${{ secrets.ENABLE_YOUTUBE_UPLOAD || 'false' }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY_STATUS: "public"
+          ENABLE_INSTAGRAM_UPLOAD: ${{ secrets.ENABLE_INSTAGRAM_UPLOAD || 'false' }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
+          DELETE_R2_AFTER_PUBLISH: "true"
+        run: |
+          ARGS=""
+          if [ -n "${{ github.event.inputs.custom_topic }}" ]; then
+            ARGS="$ARGS --topic \"${{ github.event.inputs.custom_topic }}\""
+          fi
+          if [ "${{ github.event.inputs.skip_upload }}" = "true" ]; then
+            ARGS="$ARGS --skip-upload"
+          fi
+          eval python main.py $ARGS
+
+      - name: Commit updated posted_history.json
+        run: |
+          git config user.name "Autopilot Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/posted_history.json
+          git diff --staged --quiet || git commit -m "chore: update posted topic history"
+          git push
