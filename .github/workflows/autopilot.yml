@@ -2,8 +2,10 @@ name: Daily Autopilot Reels & Shorts
 
 on:
   schedule:
-    # Runs daily at 12:30 UTC = 6:00 PM IST
-    - cron: "30 12 * * *"
+    # Daily at 10:00 AM, 2:00 PM, and 7:00 PM IST
+    - cron: "30 4 * * *"
+    - cron: "30 8 * * *"
+    - cron: "30 13 * * *"
   workflow_dispatch:
     inputs:
       custom_topic:
