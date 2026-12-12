@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       custom_topic:
-        description: "Optional custom topic (leave blank for auto Reddit topic)"
+        description: "Optional custom topic (leave blank for auto topic)"
         required: false
         default: ""
       skip_upload:
@@ -43,11 +43,14 @@ jobs:
       - name: Run Autopilot Pipeline
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: "gemini-2.5-flash"
+          GEMINI_MODEL: "gemini-3.5-flash-lite"
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-          TTS_VOICE: "hi-IN-MadhurNeural"
-          TTS_RATE: "+8%"
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID || 'pNInz6obpgDQGcFmaJgB' }}
+          ELEVENLABS_MODEL: "eleven_flash_v2_5"
+          TTS_VOICE: "hi-IN-SwaraNeural"
+          TTS_RATE: "+12%"
           BGM_VOLUME: "0.12"
           ENABLE_YOUTUBE_UPLOAD: ${{ secrets.ENABLE_YOUTUBE_UPLOAD || 'false' }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
