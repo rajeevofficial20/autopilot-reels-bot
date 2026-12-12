@@ -1,11 +1,11 @@
 name: Daily Autopilot Reels & Shorts
 
 on:
-  schedule:
-    # Daily at 10:00 AM, 2:00 PM, and 7:00 PM IST
-    - cron: "30 4 * * *"
-    - cron: "30 8 * * *"
-    - cron: "30 13 * * *"
+schedule:
+    # 9:47 AM, 1:47 PM, aur 6:47 PM IST daily
+    - cron: "17 4 * * *"
+    - cron: "17 8 * * *"
+    - cron: "17 13 * * *"
   workflow_dispatch:
     inputs:
       custom_topic:
