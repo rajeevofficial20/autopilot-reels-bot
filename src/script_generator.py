@@ -1,5 +1,6 @@
 import json
-from typing import Any, Dict
+import time
+from typing import Any, Dict, List
 from google import genai
 from google.genai import types
 
@@ -34,31 +35,64 @@ Rules:
 """
 
 
+def _build_model_list(primary_model: str) -> List[str]:
+    candidates = [
+        primary_model,
+        "gemini-3.5-flash-lite",
+        "gemini-2.5-flash-lite",
+        "gemini-3.8-flash",
+    ]
+    seen = set()
+    ordered = []
+    for m in candidates:
+        m = (m or "").strip()
+        if m and m not in seen:
+            seen.add(m)
+            ordered.append(m)
+    return ordered
+
+
 def generate_hinglish_script(topic: str, api_key: str, model_name: str = "gemini-3.5-flash-lite") -> Dict[str, Any]:
     if not api_key:
         raise ValueError("GEMINI_API_KEY is missing in .env")
 
     client = genai.Client(api_key=api_key)
     user_prompt = f"Turn this real fact into a super funny, high-retention Hinglish comedy Reel script:\n{topic}"
+    models_to_try = _build_model_list(model_name)
 
-    response = client.models.generate_content(
-        model=model_name,
-        contents=user_prompt,
-        config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_PROMPT,
-            response_mime_type="application/json",
-            temperature=0.95,
-        ),
-    )
+    last_error = None
+    for round_num in range(1, 4):
+        for current_model in models_to_try:
+            try:
+                print(f"[ScriptGenerator] Trying model '{current_model}' (attempt {round_num}/3)...")
+                response = client.models.generate_content(
+                    model=current_model,
+                    contents=user_prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=SYSTEM_PROMPT,
+                        response_mime_type="application/json",
+                        temperature=0.95,
+                    ),
+                )
+                raw_text = (response.text or "").strip()
+                if raw_text.startswith("```"):
+                    raw_text = raw_text.strip("`").replace("json\n", "", 1).strip()
 
-    raw_text = (response.text or "").strip()
-    if raw_text.startswith("```"):
-        raw_text = raw_text.strip("`").replace("json\n", "", 1).strip()
+                data = json.loads(raw_text)
+                if "scenes" not in data or not isinstance(data["scenes"], list) or len(data["scenes"]) < 3:
+                    raise ValueError(f"Invalid script JSON returned by {current_model}")
 
-    data = json.loads(raw_text)
-    if "scenes" not in data or not isinstance(data["scenes"], list) or len(data["scenes"]) < 3:
-        raise ValueError(f"Invalid script JSON returned by Gemini: {data}")
+                print(f"[ScriptGenerator] Success with '{current_model}' -> {data.get('title')}")
+                print(f"[ScriptGenerator] Total scenes: {len(data['scenes'])}")
+                return data
+            except Exception as exc:
+                last_error = exc
+                print(f"[ScriptGenerator] Model '{current_model}' failed: {exc}")
+                time.sleep(3)
 
-    print(f"[ScriptGenerator] Generated title: {data.get('title')}")
-    print(f"[ScriptGenerator] Total scenes: {len(data['scenes'])}")
-    return data
+        if round_num < 3:
+            wait_sec = 15 * round_num
+            print(f"[ScriptGenerator] All models busy (503/rate-limit). Waiting {wait_sec}s before retry...")
+            time.sleep(wait_sec)
+
+    raise RuntimeError(f"Gemini script generation failed after all retries: {last_error}")
