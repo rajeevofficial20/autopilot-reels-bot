@@ -45,7 +45,7 @@ def upload_to_youtube_shorts(
             "title": clean_title[:100],
             "description": full_description,
             "tags": tags,
-            "categoryId": "23",  # 23 = Comedy
+            "categoryId": "27",  # 23 = Comedy
         },
         "status": {
             "privacyStatus": privacy_status,
